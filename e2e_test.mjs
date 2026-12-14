@@ -11,7 +11,7 @@ function adminPassword() {
   if (process.env.PFM_ADMIN_PASSWORD) return process.env.PFM_ADMIN_PASSWORD;
   const candidates = [
     'C:/Program Files/PaymentFlowManager/data/initial-admin-password.txt',
-    'D:/Claude/PaymentFlowManager/server/data/initial-admin-password.txt',
+    'server/data/initial-admin-password.txt',
   ];
   for (const p of candidates) {
     try {

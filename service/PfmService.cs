@@ -103,6 +103,23 @@ namespace PaymentFlowManager
             psi.EnvironmentVariables["PFM_DATA_DIR"] = dataDir;
             psi.EnvironmentVariables["NODE_ENV"] = "production";
 
+            // The installer leaves a generated password here for the seed step. The server
+            // only uses it while the users table is still empty.
+            string passwordFile = Path.Combine(dataDir, "initial-admin-password.txt");
+            if (File.Exists(passwordFile))
+            {
+                try
+                {
+                    string password = File.ReadAllText(passwordFile).Trim();
+                    if (password.Length > 0)
+                        psi.EnvironmentVariables["PFM_ADMIN_PASSWORD"] = password;
+                }
+                catch (Exception ex)
+                {
+                    Log("could not read initial admin password: " + ex.Message);
+                }
+            }
+
             _node = new Process { StartInfo = psi, EnableRaisingEvents = true };
             _node.OutputDataReceived += (s, e) => { if (e.Data != null) Log("out: " + e.Data); };
             _node.ErrorDataReceived += (s, e) => { if (e.Data != null) Log("err: " + e.Data); };

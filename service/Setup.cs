@@ -89,6 +89,8 @@ namespace PaymentFlowManager.Setup
                 Install(null);
                 WriteLog("silent install finished; sign in as " + InitialAdminUsername);
                 Console.WriteLine("Administrator username: " + InitialAdminUsername);
+                Console.WriteLine("Administrator password: "
+                    + (InitialAdminPassword ?? "unchanged; see data\\initial-admin-password.txt"));
             }
             catch (Exception ex)
             {
@@ -113,6 +115,9 @@ namespace PaymentFlowManager.Setup
 
             Report(progress, "استخراج فایل‌های برنامه...");
             ExtractPayload(progress);
+
+            Report(progress, "ساخت رمز مدیر سیستم...");
+            PrepareAdminCredentials();
 
             Report(progress, "نصب سرویس ویندوز...");
             RegisterService();
@@ -317,9 +322,51 @@ namespace PaymentFlowManager.Setup
         /// <summary>
         /// The first-run administrator credentials. The finance/administrative manager signs
         /// in with these and changes the password from Settings › Users afterwards.
+        /// The password is generated on install, written to data/initial-admin-password.txt
+        /// and handed to the service, which seeds the account with it.
         /// </summary>
         internal const string InitialAdminUsername = "admin";
-        internal const string InitialAdminPassword = "admin123";
+
+        private static string _initialAdminPassword;
+
+        /// <summary>Null when an existing database was found and the password stayed as it was.</summary>
+        internal static string InitialAdminPassword
+        {
+            get { return _initialAdminPassword; }
+        }
+
+        private static void PrepareAdminCredentials()
+        {
+            string dbFile = Path.Combine(DataDir, "paymentflow.db");
+            if (File.Exists(dbFile))
+            {
+                _initialAdminPassword = null;
+                WriteLog("existing database found; administrator password left unchanged");
+                return;
+            }
+
+            Directory.CreateDirectory(DataDir);
+            _initialAdminPassword = CreateAdminPassword();
+            File.WriteAllText(
+                Path.Combine(DataDir, "initial-admin-password.txt"),
+                _initialAdminPassword,
+                new UTF8Encoding(false));
+            WriteLog("generated first-run administrator password");
+        }
+
+        /// <summary>Random password without look-alike characters, so it can be read aloud.</summary>
+        private static string CreateAdminPassword()
+        {
+            const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+            var bytes = new byte[12];
+            using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create())
+                rng.GetBytes(bytes);
+
+            var sb = new StringBuilder(bytes.Length);
+            foreach (byte value in bytes)
+                sb.Append(alphabet[value % alphabet.Length]);
+            return sb.ToString();
+        }
 
         private static void ExtractZipInto(string zipPath, string target, IProgress<string> progress)
         {
@@ -733,7 +780,9 @@ namespace PaymentFlowManager.Setup
                 _details.AppendText("آدرس از سایر سیستم‌های شبکه:  http://" + localIp + ":3000" + Environment.NewLine);
                 _details.AppendText("آدرس روی همین سیستم:          http://localhost:3000" + Environment.NewLine);
                 _details.AppendText("نام کاربری مدیر:              " + Program.InitialAdminUsername + Environment.NewLine);
-                _details.AppendText("رمز عبور مدیر:                " + Program.InitialAdminPassword + Environment.NewLine);
+                _details.AppendText("رمز عبور مدیر:                " + (Program.InitialAdminPassword ?? "بدون تغییر (دیتابیس قبلی)") + Environment.NewLine);
+                if (Program.InitialAdminPassword != null)
+                    _details.AppendText("این رمز در فایل data\\initial-admin-password.txt هم ذخیره شد." + Environment.NewLine);
                 _details.AppendText("برای تغییر رمز، پس از ورود به بخش «تنظیمات و کاربران» مراجعه کنید." + Environment.NewLine);
                 _details.SelectionStart = _details.TextLength;
                 _details.ScrollToCaret();
@@ -743,7 +792,7 @@ namespace PaymentFlowManager.Setup
                     + "سرویس به‌صورت خودکار با هر بار روشن شدن سیستم اجرا می‌شود.\r\n\r\n"
                     + "دسترسی از سایر سیستم‌ها:\r\nhttp://" + localIp + ":3000\r\n\r\n"
                     + "نام کاربری: " + Program.InitialAdminUsername
-                    + "\r\nرمز عبور: " + Program.InitialAdminPassword + "\r\n\r\n"
+                    + "\r\nرمز عبور: " + (Program.InitialAdminPassword ?? "بدون تغییر (دیتابیس قبلی)") + "\r\n\r\n"
                     + "پس از اولین ورود، رمز عبور را از بخش تنظیمات تغییر دهید.",
                     "نصب کامل شد",
                     MessageBoxButtons.OK,
