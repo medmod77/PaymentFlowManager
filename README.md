@@ -1,11 +1,13 @@
-# PaymentFlowManager — سامانه اولویت‌بندی و پرداخت خرید کارخانه
+# PaymentFlowManager — سامانه اولویت پرداخت و صورت‌جلسات خرید کارخانه
 
-سامانه ثبت درخواست خرید انبار، تأیید الکترونیکی مدیر کارخانه، تکمیل مالی، درخواست وجه، صورت‌جلسه و اولویت‌بندی پرداخت.
-برنامه روی ویندوز سرور اجرا می‌شود و از شبکه محلی (LAN) در دسترس است.
+سامانه شبکه محلی (بدون اینترنت) برای ثبت درخواست خرید انبار، تأیید الکترونیکی مدیر کارخانه، تکمیل مالی، درخواست وجه، صورت‌جلسه و اولویت‌بندی پرداخت.
 
-- سرور: Node.js خالص، بدون هیچ پکیج بیرونی (`node:http` + `node:sqlite`)
-- پایگاه داده: SQLite در فایل `app/data/paymentflow.db`
-- رابط کاربری: صفحه React از پیش ساخته‌شده در `app/public`
+- رابط کاربری: React 19 + TypeScript + Vite + Tailwind
+- سرور: Node.js خالص (`node:http` + `node:sqlite`)، بدون هیچ پکیج npm در زمان اجرا
+- پایگاه داده: SQLite در یک فایل
+- نصب: یک فایل `setup.exe` که سرویس ویندوز هم می‌سازد
+
+راهنمای نصب و بهره‌برداری برای کاربر نهایی: [`README-نصب.md`](README-نصب.md)
 
 ---
 
@@ -13,116 +15,113 @@
 
 ```
 .
-├── app/
-│   ├── server.cjs              ← کد کامل سرور (API + امتیازدهی + ورود کاربران)
-│   ├── data/                   ← پایگاه داده SQLite (خارج از گیت)
-│   └── public/
-│       ├── index.html          ← صفحه ورودی
-│       ├── priority.js         ← تب «اولویت‌بندی»
-│       └── assets/             ← فایل‌های ساخته‌شده رابط کاربری (js, css, فونت)
-├── runtime/
-│   └── node.exe                ← Node.js پرتابل (خارج از گیت؛ با اسکریپت دانلود می‌شود)
-├── scripts/
-│   ├── fetch-runtime.ps1       ← دانلود Node.js در پوشه runtime
-│   └── build-package.ps1       ← ساخت فایل ZIP آماده توزیع
-├── install.bat                 ← نصب سرویس ویندوز + فایروال
-├── uninstall.bat               ← حذف سرویس و فایروال
-├── PfmLauncher.exe             ← میانبر اجرای برنامه روی سرور
-├── PfmService.exe              ← اجرای برنامه به‌صورت سرویس
-└── راهنمای-نصب.txt             ← راهنمای گام‌به‌گام نصب برای واحد IT
+├── src/                        کد رابط کاربری (React + TypeScript)
+│   ├── App.tsx                 چیدمان اصلی، تب‌ها و جریان کار
+│   ├── components/             صفحه‌ها، جدول‌ها و مودال‌ها
+│   ├── utils/storage.ts        لایه داده — ارتباط با سرور
+│   ├── utils/priorityScorer.ts فرمول امتیاز اولویت (۷ عامل، قابل تنظیم)
+│   ├── utils/permissions.ts    نقش‌ها و دسترسی‌ها
+│   └── assets/fonts/           فونت وزیرمتن (محلی)
+├── server/
+│   ├── server.cjs              سرور برنامه (API + ورود کاربران + SQLite)
+│   ├── public/                 خروجی ساخت رابط کاربری (خودکار، دست نزن)
+│   └── data/                   پایگاه داده (خارج از گیت)
+├── service/
+│   ├── PfmService.cs           میزبان سرویس ویندوز
+│   ├── PfmLauncher.cs          پنجره دسکتاپ روی سرور
+│   ├── Setup.cs                نصب‌کننده
+│   └── setup.manifest          درخواست دسترسی مدیر (UAC)
+├── scripts/make_payload.py     بسته‌بندی فایل‌های نصب
+├── build_all.sh                ساخت همه خروجی‌ها + setup.exe
+├── index.html                  صفحه ورودی Vite
+├── package.json
+├── vite.config.ts              خروجی ساخت: server/public
+└── e2e_test.mjs                تست دود مسیرهای اصلی API
 ```
 
 ---
 
-## ۲. اجرای آزمایشی روی سیستم خودت
+## ۲. اجرای حالت توسعه
 
-پیش‌نیاز: Node.js نسخه ۲۲ یا بالاتر (نسخه فعلی بسته: v24).
+پیش‌نیاز: Node.js نسخه ۲۲ یا بالاتر (سرور از `node:sqlite` استفاده می‌کند).
 
-```bat
-runtime\node.exe app\server.cjs
+```bash
+npm install
+node server/server.cjs          # سرور روی پورت ۳۰۰۰
+./node_modules/.bin/vite        # رابط کاربری روی پورت ۵۱۷۳
 ```
 
-سپس در مرورگر باز کن: <http://localhost:3000>
-
-- اگر `runtime\node.exe` را نداری، اول این را اجرا کن:
-  ```powershell
-  powershell -ExecutionPolicy Bypass -File scripts\fetch-runtime.ps1
-  ```
-- اگر Node.js روی سیستم نصب است، می‌توانی از دستور `node app\server.cjs` هم استفاده کنی.
-
-ورود اولیه: `admin` / `admin123` — بعد از اولین ورود رمز را عوض کن.
+در حالت توسعه، مرورگر را روی <http://localhost:5173> باز کن. درخواست‌های `/api` به پورت ۳۰۰۰ فرستاده می‌شوند.
 
 ---
 
-## ۳. ساخت بسته نصبی (ZIP)
+## ۳. ساخت بسته نصب (`setup.exe`)
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\build-package.ps1
+پیش‌نیازها: Node.js، Python 3، و کامپایلر C# ویندوز (`csc.exe` که همراه .NET Framework است).
+
+```bash
+bash build_all.sh
 ```
 
-خروجی: `PaymentFlowManager-Server2025.zip` در ریشه پروژه. این فایل را روی سرور باز کن و `install.bat` را با دسترسی Administrator اجرا کن.
-راهنمای کامل نصب در فایل `راهنمای-نصب.txt` است.
+مراحل اسکریپت:
+
+1. `vite build` — ساخت رابط کاربری در `server/public`
+2. کامپایل `PfmService.exe` (میزبان سرویس ویندوز)
+3. کامپایل `PfmLauncher.exe` (پنجره دسکتاپ)
+4. چیدن فایل‌ها در `build/payload` همراه با `node.exe`
+5. بسته‌بندی با `scripts/make_payload.py`
+6. کامپایل `setup.exe` با همان بسته درونش
+
+خروجی: `setup.exe` در ریشه پروژه. این فایل به اینترنت، `npm` یا نصب جداگانه Node.js روی سرور مقصد نیاز ندارد.
 
 ---
 
-## ۴. متغیرهای محیطی
+## ۴. متغیرهای محیطی سرور
 
 | متغیر | پیش‌فرض | کاربرد |
 |---|---|---|
 | `PFM_PORT` | `3000` | پورت سرور |
 | `PFM_HOST` | `0.0.0.0` | آدرس شنود (برای فقط لوکال: `127.0.0.1`) |
-| `PFM_DATA_DIR` | `app/data` | مسیر پایگاه داده |
-| `PFM_ADMIN_PASSWORD` | `admin123` | رمز کاربر `admin` هنگام اولین ساخت |
+| `PFM_DATA_DIR` | `server/data` | مسیر پایگاه داده |
+| `PFM_ADMIN_PASSWORD` | تصادفی | رمز کاربر `admin` هنگام اولین ساخت |
 
 ---
 
-## ۵. چه چیزی را چطور تغییر بدهم؟
+## ۵. چه چیزی را کجا تغییر بدهم؟
 
 | می‌خواهی چه کار کنی | فایل |
 |---|---|
-| فرمول امتیاز اولویت | `calculatePriorityScore` در `app/server.cjs` |
-| افزودن یا تغییر API | `handleApi` در `app/server.cjs` |
-| مجموعه‌های داده (requests، meetings و …) | آرایه `COLLECTIONS` در `app/server.cjs` |
-| تب اولویت‌بندی (جدول، فیلتر، برچسب‌ها) | `app/public/priority.js` |
-| متن یا تنظیمات نصب | `install.bat` / `uninstall.bat` |
+| فرمول امتیاز اولویت و وزن‌ها | `src/utils/priorityScorer.ts` |
+| تب‌ها و جریان کار | `src/App.tsx` |
+| فرم‌ها و جدول‌ها | `src/components/` |
+| نقش‌ها و دسترسی‌ها | `src/utils/permissions.ts` |
+| مسیرهای API و دیتابیس | `server/server.cjs` |
+| نصب‌کننده و سرویس ویندوز | `service/*.cs` |
+| متن راهنمای نصب | `README-نصب.md` |
 
-⚠️ **محدودیت مهم:** فایل `app/public/assets/index-Ds9LB_9S.js` کد React است که **minify (فشرده) شده** و کد اصلی آن در این بسته نیست.
-تغییر در آن سخت و پرخطر است. اگر می‌خواهی بخش‌های اصلی برنامه (فرم‌ها، تب‌ها، صفحه ورود) را توسعه بدهی، بهتر است رابط کاربری به‌صورت پروژه React با کد خوانا بازنویسی شود.
+بعد از هر تغییر در `src/`، دوباره `npm run build` یا `bash build_all.sh` را اجرا کن تا `server/public` به‌روز شود.
 
 ---
 
-## ۶. همه‌چیز را در گیت‌هاب بگذار
+## ۶. ثبت تغییرات در گیت‌هاب
 
-```bat
-git init
-git add .
-git commit -m "chore: initial commit of PaymentFlowManager"
-git branch -M main
-git remote add origin https://github.com/medmod77/PaymentFlowManager.git
-git push -u origin main
-```
-
-ثبت تغییرات بعدی:
-
-```bat
+```bash
 git add .
 git commit -m "توضیح کوتاه تغییر"
 git push
 ```
 
-`runtime/node.exe`، پایگاه داده و فایل‌های ZIP به‌صورت خودکار نادیده گرفته می‌شوند (فایل `.gitignore`).
+| شاخه | مخزن |
+|---|---|
+| `main` | https://github.com/medmod77/PaymentFlowManager |
+
+`node_modules`، پایگاه داده (`server/data`)، لاگ‌ها و فایل‌های ساخت‌شده (`setup.exe`، `build/`) در گیت ذخیره نمی‌شوند؛ فایل `.gitignore` آن‌ها را رد می‌کند.
 
 ---
 
-## ۷. نکته‌های امنیتی
+## ۷. نکات امنیتی
 
-- هیچ مسیر API توکن یا نشست (session) ندارد. هر کسی در شبکه می‌تواند داده‌ها را بخواند و تغییر دهد. برای استفاده واقعی، ورود با توکن لازم است.
-- رمز پیش‌فرض `admin123` است و در نصب چاپ می‌شود. حتماً عوضش کن.
-- پورت ۳۰۰۰ روی `0.0.0.0` باز است؛ اگر فقط سرور محلی لازم است `PFM_HOST=127.0.0.1` بگذار.
-- پشتیبان‌گیری: هر هفته از `app/data/paymentflow.db` کپی بگیر (بهتر است سرویس را قبلش متوقف کنی).
-
----
-
-## ۸. مجوز
-
-مجوزی برای این پروژه تعیین نشده است. اگر مخزن عمومی است، یک فایل `LICENSE` اضافه کن.
+- سرور API بدون توکن و نشست است. هر کسی در شبکه می‌تواند داده‌ها را بخواند و تغییر دهد. برای محیط حساس، ورود با توکن را اضافه کن.
+- رمز `admin` هنگام نصب به‌صورت تصادفی ساخته می‌شود و در `data/initial-admin-password.txt` نوشته می‌شود.
+- سرور روی `0.0.0.0` گوش می‌دهد. اگر فقط دسترسی لوکال لازم است، `PFM_HOST=127.0.0.1` بگذار.
+- پشتیبان‌گیری: فایل `server/data/paymentflow.db` را دوره‌ای کپی کن.

@@ -1,0 +1,189 @@
+@import "tailwindcss";
+@import "./assets/fonts/vazirmatn.css";
+
+@layer base {
+  * {
+    font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+}
+
+/* Persian number helpers & tabular alignments */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ========================================================
+   Official Minutes Table (.official-table)
+   Ensures auto-height, clean alternating row striping,
+   high contrast, and fixes dark row artifacts completely.
+   ======================================================== */
+.official-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  background-color: #ffffff;
+}
+
+.official-table tr {
+  height: auto !important;
+}
+
+.official-table th {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #475569;
+  font-weight: 700;
+  padding: 8px 6px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.official-table td {
+  height: auto !important;
+  padding: 8px 6px;
+  border: 1px solid #64748b;
+  color: #0f172a;
+  background-color: #ffffff;
+  vertical-align: middle;
+  line-height: 1.6;
+}
+
+/* Alternating Row Striping on Screen */
+.official-table tr:nth-child(even) td {
+  background-color: #f8fafc;
+}
+
+.official-table tr:nth-child(odd) td {
+  background-color: #ffffff;
+}
+
+/* Table Footer */
+.official-table tfoot tr td {
+  background-color: #f1f5f9;
+  border: 1px solid #334155;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* ========================================================
+   Print Specific Stylesheet (@media print)
+   Guarantees A4 page fit, dark gray borders, crisp legibility,
+   exact color striping without black bars, and text integrity.
+   ======================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 10.5pt !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-page-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+
+  /* Official Minutes Table in Print Mode */
+  .official-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    background-color: #ffffff !important;
+  }
+
+  .official-table tr {
+    height: auto !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .official-table th {
+    background-color: #e2e8f0 !important;
+    color: #0f172a !important;
+    border: 1px solid #334155 !important;
+    font-weight: 700 !important;
+    padding: 6px 5px !important;
+    text-align: center !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* .official-table td print styling as requested */
+  .official-table td {
+    height: auto !important;
+    border: 1px solid #334155 !important; /* مشخص با رنگ خاکستری تیره */
+    color: #0f172a !important;
+    padding: 6px 5px !important;
+    vertical-align: middle !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    line-height: 1.5 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Exact Striping in Print Mode to eliminate all black row issues */
+  .official-table tr:nth-child(even) td {
+    background-color: #f8fafc !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .official-table tr:nth-child(odd) td {
+    background-color: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .official-table tfoot tr td {
+    background-color: #e2e8f0 !important;
+    border: 1px solid #334155 !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .page-break-avoid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

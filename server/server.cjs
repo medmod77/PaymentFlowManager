@@ -51,45 +51,6 @@ db.exec(`
 
 const COLLECTIONS = ['requests', 'meetings', 'cashRequisitions', 'settings', 'auditLogs'];
 
-/* --------------------------- priority calculation ------------------------- */
-
-/**
- * Calculate priority score based on:
- * - impactOnProduction: low=1, medium=3, high=5
- * - lineStoppage: yes=10, no=0
- * - technicalPriority: low=1, medium=2, high=3
- * - estimatedPrice: each 10,000,000 Toman = -1 point
- */
-function calculatePriorityScore(request) {
-  let score = 0;
-
-  // Impact on production
-  const impactMap = { low: 1, medium: 3, high: 5 };
-  if (request.impactOnProduction && impactMap[request.impactOnProduction]) {
-    score += impactMap[request.impactOnProduction];
-  }
-
-  // Line stoppage
-  if (request.lineStoppage === true || request.lineStoppage === 'yes') {
-    score += 10;
-  }
-
-  // Technical priority
-  const techMap = { low: 1, medium: 2, high: 3 };
-  if (request.technicalPriority && techMap[request.technicalPriority]) {
-    score += techMap[request.technicalPriority];
-  }
-
-  // Price penalty (every 10 million Toman reduces score by 1)
-  if (request.estimatedPrice && typeof request.estimatedPrice === 'number') {
-    const pricePenalty = Math.floor(request.estimatedPrice / 10000000);
-    score -= pricePenalty;
-  }
-
-  // Ensure non-negative
-  return Math.max(0, score);
-}
-
 /* ------------------------------- passwords ------------------------------- */
 
 function hashPassword(password, salt) {
@@ -216,16 +177,6 @@ function getCollection(name) {
 
 function setCollection(name, value) {
   const now = new Date().toISOString();
-
-  // Calculate priority scores for requests
-  if (name === 'requests' && Array.isArray(value)) {
-    value = value.map(req => {
-      // Ensure required fields exist
-      req.priorityScore = calculatePriorityScore(req);
-      return req;
-    });
-  }
-
   db.prepare(
     `INSERT INTO collections (name, payload, revision, updated_at)
      VALUES (?, ?, 1, ?)
@@ -288,21 +239,6 @@ async function handleApi(req, res, url) {
       out[name + 'Revision'] = c.revision;
     }
     return sendJson(res, 200, out);
-  }
-
-  // GET /api/requests/priority – get requests sorted by priority score
-  if (parts[1] === 'requests' && parts[2] === 'priority' && req.method === 'GET') {
-    const c = getCollection('requests');
-    if (!c.value || !Array.isArray(c.value)) {
-      return sendJson(res, 200, { requests: [], sortedBy: 'priorityScore' });
-    }
-    // Calculate scores (should already be present) and sort descending
-    const withScores = c.value.map(req => ({
-      ...req,
-      priorityScore: req.priorityScore || calculatePriorityScore(req)
-    }));
-    withScores.sort((a, b) => (b.priorityScore || 0) - (a.priorityScore || 0));
-    return sendJson(res, 200, { requests: withScores, sortedBy: 'priorityScore' });
   }
 
   // /api/data/<collection>  (GET | PUT)
@@ -402,19 +338,8 @@ async function handleApi(req, res, url) {
       const row = db.prepare('SELECT * FROM users WHERE id = ?').get(parts[2]);
       if (!row) return sendJson(res, 404, { error: 'کاربر یافت نشد.' });
 
-      // The caller sends only the fields it is changing, so merge onto what is stored
-      // rather than replacing the whole document (which would drop permissions, etc).
-      let existingPayload = {};
-      try {
-        existingPayload = JSON.parse(row.payload || '{}');
-      } catch {
-        existingPayload = {};
-      }
-
-      const patch = { ...body };
-      delete patch.password;
-      const plain = { ...existingPayload, ...patch };
-
+      const plain = { ...body };
+      delete plain.password;
       const nextUsername = body.username ? String(body.username).trim() : row.username;
       const nextName = body.name || row.name;
 

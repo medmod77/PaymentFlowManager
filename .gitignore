@@ -1,28 +1,23 @@
-# --- Node ---
+# --- dependencies ---
 node_modules/
-npm-debug.log*
-package-lock.json
 
-# --- Runtime ---
-# runtime/node.exe is about 93 MB. Download it with scripts/fetch-runtime.ps1
-runtime/node.exe
-
-# --- User data / database ---
-app/data/*.db
-app/data/*.db-shm
-app/data/*.db-wal
-app/data/*.sqlite
-app/data/*.sqlite-shm
-app/data/*.sqlite-wal
-
-# --- Build output ---
-*.zip
-*.exe
+# --- build output ---
+build/
 dist/
-!PfmLauncher.exe
-!PfmService.exe
+setup.exe
+service/*.exe
+*.zip
 
-# --- Editor / OS ---
+# --- runtime data (user database) ---
+server/data/*
+!server/data/.gitkeep
+.preview-data/
+_testdata/
+
+# --- logs ---
+*.log
+
+# --- editor / OS ---
 .vscode/
 .idea/
 Thumbs.db
